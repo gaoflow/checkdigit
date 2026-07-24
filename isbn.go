@@ -12,10 +12,14 @@ func (i10 isbn10) Verify(code string) bool {
 	}
 
 	sum, multiply := 0, 10
-	for _, n := range code {
+	for i, n := range code {
 		var digit int
 		switch {
+		// 'X' (value 10) is valid only as the check digit (final position).
 		case n == 'X':
+			if i != len(code)-1 {
+				return false
+			}
 			digit = 10
 		case isNotNumber(n):
 			return false
@@ -48,7 +52,9 @@ func (i10 *isbn10) Generate(seed string) (int, error) {
 		multiply--
 	}
 
-	return 11 - sum%11, nil
+	// ISBN-10 check digit (ISO 2108): (11 - (sum mod 11)) mod 11, range 0-10.
+	// The outer mod 11 maps the sum%11==0 case to 0 instead of an out-of-range 11.
+	return (11 - sum%11) % 11, nil
 }
 
 // Verify implements checkdigit.Verifier interface.
